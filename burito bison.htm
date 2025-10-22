@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bouncy Luchador Ultra</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        
+        #gameContainer {
+            position: relative;
+            width: 800px;
+            height: 600px;
+        }
+        
+        canvas {
+            border: 3px solid #333;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.5);
+        }
+        
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            text-shadow: 2px 2px 6px rgba(0,0,0,0.8);
+            background: rgba(0,0,0,0.6);
+            padding: 10px;
+            border-radius: 10px;
+            line-height: 1.4;
+        }
+        
+        #controls {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            color: white;
+            font-size: 14px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            background: rgba(0,0,0,0.6);
+            padding: 10px;
+            border-radius: 10px;
+        }
+        
+        #shop {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            color: white;
+            padding: 30px;
+            border-radius: 20px;
+            display: none;
+            text-align: center;
+            border: 3px solid gold;
+            min-width: 400px;
+        }
+        
+        button {
+            background: linear-gradient(45deg, #FF6B35, #FF8C00);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            margin: 8px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+        
+        button:hover {
+            background: linear-gradient(45deg, #FF8C00, #FF6B35);
+            transform: scale(1.08);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+        }
+        
+        #startScreen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            color: white;
+            padding: 40px;
+            border-radius: 25px;
+            text-align: center;
+            border: 3px solid gold;
+            min-width: 500px;
+        }
+        
+        .rocket-charge {
+            display: inline-block;
+            width: 25px;
+            height: 12px;
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            margin: 0 3px;
+            border-radius: 3px;
+            box-shadow: 0 0 8px gold;
+        }
+        
+        .rocket-charge.empty {
+            background: #444;
+            box-shadow: none;
+        }
+        
+        .upgrade-item {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+            border-left: 4px solid gold;
+        }
+        
+        h1 {
+            color: gold;
+            text-shadow: 0 0 10px rgba(255,215,0,0.5);
+            margin-bottom: 20px;
+        }
+        
+        .speed-indicator {
+            width: 100px;
+            height: 20px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            margin: 5px 0;
+            overflow: hidden;
+        }
+        
+        .speed-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff00, #ffff00, #ff0000);
+            transition: width 0.3s;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <div id="ui">
+            <div>🏁 Дистанция: <span id="distance">0</span>m</div>
+            <div>💰 Деньги: $<span id="money">0</span></div>
+            <div>⚡ Скорость: <span id="speed">0</span></div>
+            <div class="speed-indicator">
+                <div class="speed-fill" id="speedFill" style="width: 0%"></div>
+            </div>
+            <div>💣 Ракеты: <span id="rocketCharges"></span></div>
+            <div>🎯 Удар: <span id="rocketPower">100%</span></div>
+            <div>🍯 Знаток вкуса: <span id="tasteMaster">0%</span></div>
+            <div>🍀 Удача: <span id="luck">0%</span></div>
+            <div>🔄 Упругость: <span id="bounce">100%</span></div>
+        </div>
+        
+        <div id="controls">
+            <div>💥 ЛКМ или СТРЕЛКА ВНИЗ - Реактивный удар</div>
+            <div>🔄 ПРОБЕЛ - Перезапуск</div>
+            <div>🏃‍♂️ СТРЕЛКА ВПРАВО - Ускорение</div>
+        </div>
+        
+        <div id="startScreen">
+            <h1>🎭 Bouncy Luchador ULTRA 🎭</h1>
+            <p>Новые улучшения!</p>
+            <p>✨ Упругие конаты ✨ Реактивный удар ✨ Знаток вкуса</p>
+            <p>🍀 Удача 🍯 Карманик 🔄 Не теряй скорость!</p>
+            <button onclick="startGame()">🚀 НАЧАТЬ ПОЛЕТ!</button>
+        </div>
+        
+        <div id="shop">
+            <h2>🛒 Магазин улучшений</h2>
+            <div id="shopItems"></div>
+            <button onclick="closeShop()">🎮 Продолжить игру</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const distanceElement = document.getElementById('distance');
+        const moneyElement = document.getElementById('money');
+        const speedElement = document.getElementById('speed');
+        const speedFill = document.getElementById('speedFill');
+        const rocketChargesElement = document.getElementById('rocketCharges');
+        const rocketPowerElement = document.getElementById('rocketPower');
+        const tasteMasterElement = document.getElementById('tasteMaster');
+        const luckElement = document.getElementById('luck');
+        const bounceElement = document.getElementById('bounce');
+        const startScreen = document.getElementById('startScreen');
+        const shop = document.getElementById('shop');
+        const shopItems = document.getElementById('shopItems');
+
+        const WORLD_WIDTH = 80000;
+        const GROUND_LEVEL = 520;
+
+        let gameStarted = false;
+        let distance = 0;
+        let totalMoney = 0;
+        let gameSpeed = 0;
+        let isRocketActive = false;
+        let rocketCharges = 3;
+        let maxRocketCharges = 3;
+        let rocketPower = 1.0;
+        let cameraX = 0;
+        let particles = [];
+        let moneyCollectedThisRun = 0;
+        
+        // НОВЫЕ УЛУЧШЕНИЯ
+        let bouncePower = 1.0;        // Упругость костюма
+        let tasteMaster = 0.0;        // Знаток вкуса (сохранение скорости)
+        let luck = 0.0;               // Удача (шанс бонусов)
+        let moneyMultiplier = 1.0;    // Карманик (множитель денег)
+
+        class Player {
+            constructor() {
+                this.x = 100;
+                this.y = 450;
+                this.width = 45;
+                this.height = 70;
+                this.vx = 15;
+                this.vy = 0;
+                this.gravity = 0.8;
+                this.isLaunched = false;
+                this.color = '#FF6B35';
+                this.maskColor = '#4169E1';
+                this.boostPower = 0;
+                this.rotation = 0;
+                this.legsAnimation = 0;
+                this.armAnimation = 0;
+                this.slippery = false; // Скользкий режим на высокой скорости
+            }
+
+            update() {
+                if (this.isLaunched) {
+                    this.vy += this.gravity;
+                    this.x += this.vx + this.boostPower;
+                    this.y += this.vy;
+                    
+                    // Скользкий режим при высокой скорости
+                    const currentSpeed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+                    this.slippery = currentSpeed > 50;
+                    
+                    // Ускорение вперед
+                    if (this.boostPower > 0) {
+                        this.boostPower *= 0.95;
+                    }
+                    
+                    // Анимация
+                    this.legsAnimation += 0.2;
+                    this.armAnimation += 0.15;
+                    
+                    // Вращение в воздухе
+                    if (this.y < GROUND_LEVEL - this.height/2) {
+                        this.rotation = this.vy * 0.03;
+                    } else {
+                        this.rotation = 0;
+                    }
+                    
+                    // Столкновение с землей
+                    if (this.y > GROUND_LEVEL - this.height/2) {
+                        this.y = GROUND_LEVEL - this.height/2;
+                        
+                        // УПРУГИЙ КОСТЮМ - усиленный отскок
+                        this.vy = -this.vy * 0.7 * bouncePower;
+                        
+                        // ЗНАТОК ВКУСА - сохраняем скорость при приземлении
+                        if (tasteMaster > 0) {
+                            this.vx *= (0.98 - tasteMaster * 0.1); // Меньше потери скорости
+                        } else {
+                            this.vx *= 0.95;
+                        }
+                        
+                        createGroundImpact(this.x, this.y + this.height/2);
+                        
+                        if (Math.abs(this.vy) < 2) {
+                            this.vy = 0;
+                        }
+                    }
+                    
+                    // Камера
+                    cameraX = this.x - 200;
+                    if (cameraX < 0) cameraX = 0;
+                    if (cameraX > WORLD_WIDTH - 800) cameraX = WORLD_WIDTH - 800;
+                    
+                    // Завершение забега
+                    if (this.x > WORLD_WIDTH - 100 || this.vx < 1) {
+                        endRun();
+                    }
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(-cameraX, 0);
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                
+                // Эффект скользкого костюма на высокой скорости
+                if (this.slippery) {
+                    ctx.shadowColor = '#00ffff';
+                    ctx.shadowBlur = 15;
+                }
+                
+                // Тело
+                ctx.fillStyle = this.color;
+                ctx.fillRect(-this.width/2, -this.height/2, this.width, this.height - 20);
+                
+                // Голова
+                ctx.beginPath();
+                ctx.arc(0, -this.height/2 - 10, 15, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Маска
+                ctx.fillStyle = this.maskColor;
+                ctx.fillRect(-this.width/2, -this.height/2 - 25, this.width, 15);
+                
+                // Ноги
+                const legSwing = Math.sin(this.legsAnimation) * 10;
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(-this.width/2 + 5, this.height/2 - 20, 15, 25 + legSwing);
+                ctx.fillRect(this.width/2 - 20, this.height/2 - 20, 15, 25 - legSwing);
+                
+                // Руки
+                const armSwing = Math.sin(this.armAnimation) * 8;
+                ctx.fillStyle = this.color;
+                ctx.fillRect(-this.width/2 - 10, -this.height/2 + 10, 12, 30 + armSwing);
+                ctx.fillRect(this.width/2 - 2, -this.height/2 + 10, 12, 30 - armSwing);
+                
+                // Реактивный удар
+                if (isRocketActive) {
+                    ctx.fillStyle = '#FF4500';
+                    ctx.beginPath();
+                    ctx.moveTo(-this.width/2, this.height/2);
+                    ctx.lineTo(0, this.height/2 + 50);
+                    ctx.lineTo(this.width/2, this.height/2);
+                    ctx.fill();
+                    
+                    for (let i = 0; i < 15; i++) {
+                        const size = 8 + Math.random() * 12;
+                        ctx.fillStyle = `rgb(255, ${100 + Math.random() * 155}, 0)`;
+                        ctx.fillRect(
+                            -15 + Math.random() * 30,
+                            this.height/2 + Math.random() * 80,
+                            size,
+                            size
+                        );
+                    }
+                }
+                
+                ctx.restore();
+            }
+
+            launch() {
+                this.isLaunched = true;
+                this.vy = -22;
+            }
+
+            activateRocket() {
+                if (rocketCharges > 0 && this.isLaunched) {
+                    isRocketActive = true;
+                    rocketCharges--;
+                    
+                    // РЕАКТИВНЫЙ УДАР - мощный толчок вниз
+                    this.vy = 30 * rocketPower;
+                    
+                    // Бонус от удачи - шанс не потратить заряд
+                    if (Math.random() < luck) {
+                        rocketCharges++;
+                        createLuckEffect(this.x, this.y);
+                    }
+                    
+                    createExplosion(this.x, this.y + this.height/2);
+                    
+                    setTimeout(() => {
+                        isRocketActive = false;
+                    }, 300);
+                }
+            }
+
+            boost() {
+                if (this.isLaunched) {
+                    this.boostPower = 8;
+                }
+            }
+        }
+
+        class BarneyBear {
+            constructor(x) {
+                this.x = x;
+                this.y = GROUND_LEVEL - 35;
+                this.width = 50;
+                this.height = 70;
+                this.color = '#8B008B';
+                this.bellyColor = '#FF69B4';
+                this.squish = 1;
+                this.squishDirection = 0.02;
+                this.collected = false;
+                this.animation = 0;
+                this.bonus = Math.random() < 0.1; // 10% шанс бонусного мишки
+            }
+
+            update() {
+                this.squish += this.squishDirection;
+                if (this.squish > 1.2 || this.squish < 0.8) {
+                    this.squishDirection *= -1;
+                }
+                this.animation += 0.05;
+            }
+
+            draw() {
+                if (this.collected) return;
+                
+                ctx.save();
+                ctx.translate(-cameraX, 0);
+                ctx.translate(this.x, this.y);
+                ctx.scale(1, this.squish);
+                
+                const bounce = Math.sin(this.animation) * 3;
+                
+                // Бонусный мишка светится
+                if (this.bonus) {
+                    ctx.shadowColor = '#FFD700';
+                    ctx.shadowBlur = 15;
+                }
+                
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.ellipse(0, bounce, this.width/2, this.height/2, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(0, bounce - this.height/2 - 5, 20, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(-15, bounce - this.height/2 - 20, 8, 0, Math.PI * 2);
+                ctx.arc(15, bounce - this.height/2 - 20, 8, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = this.bellyColor;
+                ctx.beginPath();
+                ctx.ellipse(0, bounce + 10, this.width/3, this.height/3, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.restore();
+            }
+            
+            collect() {
+                if (!this.collected) {
+                    this.collected = true;
+                    
+                    // КАРМАНИК - множитель денег
+                    let money = 10;
+                    if (this.bonus) money *= 3; // Бонусный мишка
+                    money *= moneyMultiplier; // Применяем множитель
+                    
+                    // УДАЧА - шанс двойных денег
+                    if (Math.random() < luck) {
+                        money *= 2;
+                        createLuckEffect(this.x, this.y);
+                    }
+                    
+                    addMoney(Math.floor(money));
+                    createMoneyEffect(this.x, this.y);
+                    return true;
+                }
+                return false;
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color, velocity, size, life) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.vx = velocity.x;
+                this.vy = velocity.y;
+                this.size = size;
+                this.life = life;
+                this.maxLife = life;
+            }
+            
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.2;
+                this.life--;
+                this.size *= 0.95;
+            }
+            
+            draw() {
+                ctx.save();
+                ctx.translate(-cameraX, 0);
+                const alpha = this.life / this.maxLife;
+                ctx.fillStyle = this.color.replace(')', `, ${alpha})`).replace('rgb', 'rgba');
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function addMoney(amount) {
+            moneyCollectedThisRun += amount;
+        }
+
+        function createExplosion(x, y) {
+            for (let i = 0; i < 25; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 3 + Math.random() * 8;
+                particles.push(new Particle(
+                    x, y,
+                    `rgb(255, ${100 + Math.random() * 155}, 0)`,
+                    {x: Math.cos(angle) * speed, y: Math.sin(angle) * speed},
+                    4 + Math.random() * 8,
+                    30 + Math.random() * 30
+                ));
+            }
+        }
+
+        function createGroundImpact(x, y) {
+            for (let i = 0; i < 15; i++) {
+                particles.push(new Particle(
+                    x, y,
+                    '#8B4513',
+                    {x: (Math.random() - 0.5) * 10, y: -Math.random() * 8},
+                    2 + Math.random() * 4,
+                    20 + Math.random() * 20
+                ));
+            }
+        }
+
+        function createMoneyEffect(x, y) {
+            for (let i = 0; i < 8; i++) {
+                particles.push(new Particle(
+                    x, y,
+                    'rgb(255, 215, 0)',
+                    {x: (Math.random() - 0.5) * 6, y: -Math.random() * 4},
+                    3 + Math.random() * 3,
+                    40 + Math.random() * 20
+                ));
+            }
+        }
+
+        function createLuckEffect(x, y) {
+            for (let i = 0; i < 6; i++) {
+                particles.push(new Particle(
+                    x, y,
+                    'rgb(0, 255, 255)',
+                    {x: (Math.random() - 0.5) * 8, y: -Math.random() * 6},
+                    4 + Math.random() * 4,
+                    50 + Math.random() * 30
+                ));
+            }
+        }
+
+        const player = new Player();
+        const barneyBears = [];
+
+        for (let i = 0; i < 200; i++) {
+            barneyBears.push(new BarneyBear(300 + i * 400 + Math.random() * 200));
+        }
+
+        function startGame() {
+            gameStarted = true;
+            startScreen.style.display = 'none';
+            resetGame();
+        }
+
+        function resetGame() {
+            player.x = 100;
+            player.y = 450;
+            player.vx = 15;
+            player.vy = 0;
+            player.isLaunched = false;
+            distance = 0;
+            gameSpeed = 0;
+            rocketCharges = maxRocketCharges;
+            isRocketActive = false;
+            cameraX = 0;
+            particles = [];
+            moneyCollectedThisRun = 0;
+            
+            barneyBears.forEach(bear => bear.collected = false);
+            
+            setTimeout(() => {
+                player.launch();
+            }, 1000);
+        }
+
+        function endRun() {
+            totalMoney += moneyCollectedThisRun;
+            saveGame();
+            showShop();
+        }
+
+        function showShop() {
+            shop.style.display = 'block';
+            updateShop();
+        }
+
+        function closeShop() {
+            shop.style.display = 'none';
+            resetGame();
+        }
+
+        function updateShop() {
+            shopItems.innerHTML = `
+                <div style="color: gold; font-size: 20px; margin: 10px 0;">🎉 Заработано: $${moneyCollectedThisRun}</div>
+                <div style="font-size: 18px; margin: 10px 0;">💰 Всего: $${totalMoney}</div>
+                
+                <div class="upgrade-item">
+                    <div>💣 Реактивные удары</div>
+                    <div>+1 заряд ракетного удара</div>
+                    <button onclick="buyUpgrade('rocket')">$150</button>
+                </div>
+                
+                <div class="upgrade-item">
+                    <div>💥 Сила удара</div>
+                    <div>+30% мощности отскока</div>
+                    <button onclick="buyUpgrade('power')">$200</button>
+                </div>
+                
+                <div class="upgrade-item">
+                    <div>🔄 Упругий костюм</div>
+                    <div>+25% упругости отскоков</div>
+                    <button onclick="buyUpgrade('bounce')">$180</button>
+                </div>
+                
+                <div class="upgrade-item">
+                    <div>🍯 Знаток вкуса</div>
+                    <div>Сохраняй скорость при приземлении</div>
+                    <button onclick="buyUpgrade('taste')">$250</button>
+                </div>
+                
+                <div class="upgrade-item">
+                    <div>🍀 Удача</div>
+                    <div>Шанс бонусов и двойных денег</div>
+                    <button onclick="buyUpgrade('luck')">$300</button>
+                </div>
+                
+                <div class="upgrade-item">
+                    <div>💰 Карманик</div>
+                    <div>+50% денег за мишек</div>
+                    <button onclick="buyUpgrade('money')">$400</button>
+                </div>
+            `;
+        }
+
+        function buyUpgrade(type) {
+            let cost = 0;
+            switch(type) {
+                case 'rocket':
+                    cost = 150;
+                    if (totalMoney >= cost) {
+                        totalMoney -= cost;
+                        maxRocketCharges++;
+                    }
+                    break;
+                case 'power':
+                    cost = 200;
+                    if (totalMoney >= cost) {
+                        totalMoney -= cost;
+                        rocketPower += 0.3;
+                    }
+                    break;
+                case 'bounce':
+                    cost = 180;
+                    if (totalMoney >= cost) {
+                        totalMoney -= cost;
+                        bouncePower += 0.25;
+                    }
+                    break;
+                case 'taste':
+                    cost = 250;
+                    if (totalMoney >= cost) {
+                        totalMoney -= cost;
+                        tasteMaster += 0.2;
+                    }
+                    break;
+                case 'luck':
+                    cost = 300;
+                    if (totalMoney >= cost) {
+                        totalMoney -= cost;
+                        luck += 0.15;
+                    }
+                    break;
+                case 'money':
+                    cost = 400;
+                    if (totalMoney >= cost) {
+                        totalMoney -= cost;
+                        moneyMultiplier += 0.5;
+                    }
+                    break;
+            }
+            updateShop();
+        }
+
+        function saveGame() {
+            localStorage.setItem('bouncyLuchadorMoney', totalMoney);
+            localStorage.setItem('bouncyLuchadorRocketPower', rocketPower);
+            localStorage.setItem('bouncyLuchadorMaxCharges', maxRocketCharges);
+            localStorage.setItem('bouncyLuchadorBounce', bouncePower);
+            localStorage.setItem('bouncyLuchadorTaste', tasteMaster);
+            localStorage.setItem('bouncyLuchadorLuck', luck);
+            localStorage.setItem('bouncyLuchadorMoneyMultiplier', moneyMultiplier);
+        }
+
+        function loadGame() {
+            totalMoney = parseInt(localStorage.getItem('bouncyLuchadorMoney')) || 0;
+            rocketPower = parseFloat(localStorage.getItem('bouncyLuchadorRocketPower')) || 1.0;
+            maxRocketCharges = parseInt(localStorage.getItem('bouncyLuchadorMaxCharges')) || 3;
+            bouncePower = parseFloat(localStorage.getItem('bouncyLuchadorBounce')) || 1.0;
+            tasteMaster = parseFloat(localStorage.getItem('bouncyLuchadorTaste')) || 0.0;
+            luck = parseFloat(localStorage.getItem('bouncyLuchadorLuck')) || 0.0;
+            moneyMultiplier = parseFloat(localStorage.getItem('bouncyLuchadorMoneyMultiplier')) || 1.0;
+        }
+
+        function updateUI() {
+            distanceElement.textContent = Math.floor(distance);
+            moneyElement.textContent = totalMoney + moneyCollectedThisRun;
+            speedElement.textContent = Math.floor(gameSpeed);
+            
+            // Спидометер
+            const speedPercent = Math.min(gameSpeed / 100 * 100, 100);
+            speedFill.style.width = speedPercent + '%';
+            
+            // Заряды ракет
+            let chargesDisplay = '';
+            for (let i = 0; i < maxRocketCharges; i++) {
+                if (i < rocketCharges) {
+                    chargesDisplay += '<div class="rocket-charge"></div>';
+                } else {
+                    chargesDisplay += '<div class="rocket-charge empty"></div>';
+                }
+            }
+            rocketChargesElement.innerHTML = chargesDisplay;
+            
+            // Проценты улучшений
+            rocketPowerElement.textContent = Math.floor(rocketPower * 100) + '%';
+            tasteMasterElement.textContent = Math.floor(tasteMaster * 100) + '%';
+            luckElement.textContent = Math.floor(luck * 100) + '%';
+            bounceElement.textContent = Math.floor(bouncePower * 100) + '%';
+        }
+
+        function drawBackground() {
+            const skyGradient = ctx.createLinearGradient(0, 0, 0, 400);
+            skyGradient.addColorStop(0, '#87CEEB');
+            skyGradient.addColorStop(1, '#E0F6FF');
+            ctx.fillStyle = skyGradient;
+            ctx.fillRect(0, 0, canvas.width, 400);
+            
+            ctx.fillStyle = '#6B8E23';
+            for (let i = 0; i < 5; i++) {
+                const x = (-cameraX * 0.3 + i * 300) % 900 - 100;
+                ctx.beginPath();
+                ctx.moveTo(x, 400);
+                ctx.lineTo(x + 100, 300);
+                ctx.lineTo(x + 200, 400);
+                ctx.fill();
+            }
+            
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(0, GROUND_LEVEL, canvas.width, canvas.height - GROUND_LEVEL);
+            
+            ctx.fillStyle = '#228B22';
+            ctx.fillRect(0, GROUND_LEVEL, canvas.width, 10);
+        }
+
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            drawBackground();
+            
+            particles = particles.filter(particle => particle.life > 0);
+            particles.forEach(particle => {
+                particle.update();
+                particle.draw();
+            });
+            
+            barneyBears.forEach(bear => {
+                bear.update();
+                bear.draw();
+            });
+            
+            player.update();
+            player.draw();
+            
+            // Столкновение с мишками - ЗНАТОК ВКУСА сохраняет скорость
+            barneyBears.forEach(bear => {
+                if (!bear.collected) {
+                    const dx = player.x - bear.x;
+                    const dy = player.y - bear.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < player.width/2 + bear.width/2 && player.vy > 0) {
+                        player.vy = -18 * bouncePower; // Упругий отскок
+                        
+                        // Сохраняем скорость при отскоке от мишки
+                        if (tasteMaster > 0) {
+                            player.vx *= (1.0 + tasteMaster * 0.1);
+                        } else {
+                            player.vx += 3;
+                        }
+                        
+                        bear.collect();
+                    }
+                }
+            });
+            
+            if (player.isLaunched) {
+                distance = player.x;
+                gameSpeed = Math.sqrt(player.vx * player.vx + player.vy * player.vy);
+            }
+            
+            if (rocketCharges < maxRocketCharges && Math.random() < 0.003) {
+                rocketCharges++;
+            }
+            
+            updateUI();
+            requestAnimationFrame(gameLoop);
+        }
+
+        canvas.addEventListener('click', (e) => {
+            if (gameStarted) {
+                player.activateRocket();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (!gameStarted && e.code === 'Space') {
+                startGame();
+                return;
+            }
+            
+            if (gameStarted) {
+                if (e.code === 'ArrowDown') {
+                    player.activateRocket();
+                }
+                if (e.code === 'Space') {
+                    resetGame();
+                }
+                if (e.code === 'ArrowRight') {
+                    player.boost();
+                }
+            }
+        });
+
+        loadGame();
+        gameLoop();
+    </script>
+</body>
+</html>
